@@ -1,29 +1,37 @@
 const taskModel = require("../models/taskModel");
 
-const listTasks = (req, res) => {
-  const tasks = taskModel.findAll();
-  res.json(tasks);
+const listTasks = async (req, res, next) => {
+  try {
+    const tasks = await taskModel.find().sort({ createdAt: -1 });
+    res.json(tasks);
+  } catch (error) {
+    next(error);
+  }
 };
 
-const addTask = (req, res) => {
+const addTask = async (req, res, next) => {
   try {
     const { title } = req.body;
-    const task = taskModel.create({ title });
+    const task = await taskModel.create({ title });
     res.status(201).json(task);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    next(error);
   }
 };
 
-const removeTask = (req, res) => {
-  const { id } = req.params;
-  const deleted = taskModel.remove(id);
+const removeTask = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const deletedTask = await taskModel.findByIdAndDelete(id);
 
-  if (!deleted) {
-    return res.status(404).json({ message: "Tâche introuvable" });
+    if (!deletedTask) {
+      return res.status(404).json({ message: "Tâche introuvable" });
+    }
+
+    return res.status(204).send();
+  } catch (error) {
+    next(error);
   }
-
-  return res.status(204).send();
 };
 
 module.exports = {
